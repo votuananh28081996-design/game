@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Event - Shop Quân Huy Sạch</title>
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+ margin:0;
+ min-height:100vh;
+ background:url("lienquan.jpg") center/cover no-repeat fixed;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ font-family:Tahoma,Arial,sans-serif;
+}
+
+.event{
+ width:96%;
+ max-width:420px;
+ background:linear-gradient(180deg,#0b2c46,#061525);
+ border-radius:20px;
+ border:2px solid #f6c65b;
+ box-shadow:0 0 40px rgba(255,200,80,.9);
+ padding:16px;
+}
+
+.header{
+ text-align:center;
+ font-size:22px;
+ font-weight:bold;
+ color:#ffd56b;
+ text-shadow:0 0 12px #ffae00;
+ margin-bottom:10px;
+}
+
+.wheel-wrap{
+ position:relative;
+ width:100%;
+ display:flex;
+ justify-content:center;
+}
+
+canvas{
+ width:100%;
+ max-width:300px;
+ height:auto;
+ margin-top: 19px;
+}
+
+.pointer{
+ position:absolute;
+ top:-10px;
+ left:47%;
+ transform:translateX(-0%);
+ transform: rotate(180deg);
+ width:0;height:0;
+ border-left:16px solid transparent;
+ border-right:16px solid transparent;
+ border-bottom:28px solid gold;
+ filter:drop-shadow(0 0 10px orange);
+}
+
+.spin-btn{
+ margin-top:14px;
+ width:100%;
+ padding:18px;
+ font-size:20px;
+ font-weight:bold;
+ color:#5a2e00;
+ background:linear-gradient(180deg,#ffe08a,#ff9f00);
+ border:none;
+ border-radius:16px;
+ box-shadow:0 6px #b36b00;
+}
+
+.spin-btn:active{transform:translateY(4px);box-shadow:0 2px #b36b00}
+.spin-btn:disabled{background:#777;color:#ccc;box-shadow:none}
+
+.popup{
+ position:fixed;
+ inset:0;
+ background:rgba(0,0,0,.8);
+ display:none;
+ justify-content:center;
+ align-items:center;
+ z-index:99;
+}
+
+.popup-box{
+ background:linear-gradient(180deg,#123e5c,#071a2d);
+ border:2px solid gold;
+ border-radius:18px;
+ padding:24px;
+ text-align:center;
+ width:85%;
+ max-width:320px;
+ color:#fff;
+ box-shadow:0 0 40px gold;
+}
+
+.popup-box h2{
+ color:#ffd56b;
+ text-shadow:0 0 10px orange;
+}
+
+.close{
+ margin-top:15px;
+ width:100%;
+ padding:14px;
+ font-size:18px;
+ background:linear-gradient(180deg,#ffd56b,#ff9f00);
+ border:none;
+ border-radius:14px;
+ font-weight:bold;
+}
+
+.firework{
+ position:fixed;
+ width:6px;height:6px;
+ border-radius:50%;
+ background:gold;
+ animation:boom 1.2s ease-out forwards;
+}
+
+@keyframes boom{
+ to{
+  transform:translate(var(--x),var(--y));
+  opacity:0;
+ }
+}
+</style>
+</head>
+
+<body>
+
+<audio id="bgm" src="bgm.mp3" loop></audio>
+<audio id="spinSound" src="spin.mp3"></audio>
+<audio id="winSound" src="win.mp3"></audio>
+<audio id="bigWinSound" src="bigwin.mp3"></audio>
+
+<div class="event">
+ <div class="header">🎡 SHOP Quân Huy Sạch 🎡</div>
+
+ <div class="wheel-wrap">
+  <div class="pointer"></div>
+  <canvas id="wheel" width="300" height="300"></canvas>
+ </div>
+
+ <button id="spinBtn" class="spin-btn">🔥 QUAY NGAY 🔥</button>
+</div>
+
+<div class="popup" id="popup">
+ <div class="popup-box">
+  <h2>🎉 CHÚC MỪNG 🎉</h2>
+  <p id="popupText"></p>
+  <button class="close" onclick="closePopup()">XÁC NHẬN</button>
+ </div>
+</div>
+
+<script>
+const prizes=[
+ {name:"🎫 Voucher 5%",w:40,c:"#f1c40f"},
+ {name:"🎫 Voucher 10%",w:25,c:"#e67e22"},
+ {name:"💎 200 Quân Huy",w:10,c:"#3498db"},
+ {name:"💎 500 Quân Huy",w:5,c:"#9b59b6"},
+ {name:"🤣 Trúng gió rồi",w:20,c:"#7f8c8d"}
+];
+
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+const total=prizes.reduce((s,p)=>s+p.w,0);
+
+let startAngles=[];
+function draw(){
+ ctx.clearRect(0,0,300,300);
+ startAngles = []; // reset để khỏi bị cộng dồn
+
+ const slice = 2*Math.PI / prizes.length; // chia đều
+
+ prizes.forEach((p,i)=>{
+  const start = i * slice;
+  const end = start + slice;
+
+  startAngles.push({name:p.name,start,end});
+  ctx.beginPath();
+  ctx.moveTo(150,150);
+  ctx.arc(150,150,150,start,end);
+  ctx.fillStyle=p.c;
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(150,150);
+  ctx.rotate(start + slice/2);
+  ctx.fillStyle="#000";
+  ctx.font="bold 14px Arial";
+  ctx.textAlign="right";
+  ctx.fillText(p.name,140,7);
+  ctx.restore();
+ });
+}
+draw();
+
+/* Reset thứ 2 */
+function weekKey(){
+ const d=new Date();
+ const utc=d.getTime()+d.getTimezoneOffset()*60000;
+ const vn=new Date(utc+7*3600000);
+ const day=vn.getDay();
+ const diff=vn.getDate()-day+(day===0?-6:1);
+ vn.setDate(diff);
+ vn.setHours(0,0,0,0);
+ return vn.toISOString().slice(0,10);
+}
+
+const key="played_"+weekKey();
+if(localStorage.getItem(key)){
+ document.getElementById("spinBtn").disabled=true;
+}
+
+/* Nhạc nền */
+document.addEventListener("click",()=>{
+ document.getElementById("bgm").play();
+},{once:true});
+
+document.getElementById("spinBtn").onclick=()=>{
+ if(localStorage.getItem(key)) return;
+
+ document.getElementById("spinSound").play();
+
+ let r=Math.random()*total,acc=0,prize;
+ for(let p of prizes){acc+=p.w;if(r<=acc){prize=p;break;}}
+
+ const angle=startAngles.find(x=>x.name===prize.name);
+ const mid=(angle.start+angle.end)/2;
+ const deg=360*5+(270-(mid*180/Math.PI));
+
+ canvas.style.transition="transform 4s cubic-bezier(.17,.67,.32,1)";
+ canvas.style.transform=`rotate(${deg}deg)`;
+
+ setTimeout(()=>{
+  localStorage.setItem(key,"1");
+  document.getElementById("spinBtn").disabled=true;
+  showPopup(prize.name);
+  if(prize.name==="500 Quân Huy"){
+   document.getElementById("bigWinSound").play();
+   fireworksFull();
+  }else{
+   document.getElementById("winSound").play();
+  }
+ },4000);
+};
+
+function showPopup(text){
+ let msg="";
+
+ if(text.includes("200 Quân Huy")){
+  msg="Mày vui lắm phải ko. Tao thì ko vui.";
+ }
+ else if(text.includes("500 Quân Huy")){
+  msg="Mày đã dùng hết may mắn trong 1 tuần.";
+ }
+ else if(text.includes("Voucher 5%")){
+  msg="Voucher 5% cơ à! Giảm đc kha khá đấy";
+ }
+ else if(text.includes("Voucher 10%")){
+  msg="Tận 10% VCL!!! Số mày hên.</b>";
+ }
+ else if(text.includes("Trúng gió")){
+  msg="Mày quá đen!";
+ }
+ else{
+  msg="Bạn nhận được <b>"+text+"</b>";
+ }
+
+ document.getElementById("popupText").innerHTML=msg;
+ document.getElementById("popup").style.display="flex";
+}
+
+function closePopup(){
+ document.getElementById("popup").style.display="none";
+}
+
+/* Pháo hoa full màn hình */
+function fireworksFull(){
+ for(let i=0;i<150;i++){
+  const f=document.createElement("div");
+  f.className="firework";
+  f.style.left=Math.random()*100+"vw";
+  f.style.top=Math.random()*100+"vh";
+  f.style.setProperty("--x",(Math.random()*600-300)+"px");
+  f.style.setProperty("--y",(Math.random()*600-300)+"px");
+  document.body.appendChild(f);
+  setTimeout(()=>f.remove(),1200);
+ }
+}
+</script>
+
+</body>
+</html>
